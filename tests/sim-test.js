@@ -7,7 +7,7 @@ const vm = require('vm');
 
 const root = path.join(__dirname, '..');
 const files = [
-  'src/engine/rng.js', 'src/data/world.js', 'src/engine/state.js', 'src/engine/save.js',
+  'src/engine/version.js', 'src/engine/rng.js', 'src/data/world.js', 'src/engine/state.js', 'src/engine/save.js',
   'src/engine/events-engine.js', 'src/systems/career.js', 'src/systems/stocks.js',
   'src/systems/lottery.js', 'src/systems/admirers.js', 'src/systems/startup.js',
   'src/engine/time.js', 'src/data/events/workplace.js', 'src/data/events/life.js',

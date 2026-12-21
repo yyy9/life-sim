@@ -7,6 +7,13 @@
 双击 `index.html` 即可（纯静态、无依赖、无构建，file:// 可直接打开；手机浏览器打开同一文件也可玩）。
 存档保存在浏览器 localStorage（3 个手动槽 + 年末自动存档）。
 
+单文件版（发给别人试玩用，一个文件就能玩）：`node tools/bundle-single-file.js` 生成
+`dist/life-sim-single.html`，CSS/JS 全部内联，无外部引用。
+
+试玩反馈：游戏内顶部状态卡右上角「反馈」按钮（或年表页「复制反馈快照」），
+一键复制当前局面快照（版本号/种子/财务/持仓/最近大事记），粘贴到聊天里再补一句问题即可。
+版本号集中定义在 `src/engine/version.js`，界面常驻显示。
+
 ## 代码分类
 
 ```
@@ -19,8 +26,9 @@ life-sim/
 │   ├── data/
 │   │   ├── world.js      # 时代/城市/专业/天赋/赛道
 │   │   └── events/       # 事件池（职场/生活/机遇连锁/创业投资/日常百态）
-│   └── ui/               # style.css / render.js 渲染 / app.js 控制器
-└── tests/sim-test.js     # node tests/sim-test.js 跑多局模拟验证数值
+│   └── ui/               # style.css / render.js 渲染 / app.js 控制器 / feedback.js 反馈快照
+├── tools/bundle-single-file.js  # 单文件打包 → dist/life-sim-single.html
+└── tests/                # sim-test.js 多局模拟 / ui-smoke.js UI 冒烟（版本号/反馈按钮/快照）
 ```
 
 ## v0.1 已实现

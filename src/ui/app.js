@@ -217,6 +217,42 @@
       ui.state.settings.healthWarn = parseInt(document.getElementById('setHealthWarn').value, 10) || 35;
       ui.state.settings.stockAlertPct = parseFloat(document.getElementById('setStockAlert').value) || 8;
       toast('设置已保存'); render();
+    },
+    copyFeedback: function () {
+      if (!ui.state) { toast('先开始一局，再复制反馈快照。'); return; }
+      var text = LS.Feedback.buildSnapshot(ui.state);
+      function fallback() {
+        showModal('<div class="label">试玩反馈 ' + LS.VERSION + '</div><h2 style="margin-top:6px">手动复制这段</h2>' +
+          '<p class="sub" style="margin:8px 0">自动复制不可用，长按/全选下面文本复制，粘贴到聊天里，再补一句你的问题或建议。</p>' +
+          '<textarea id="feedbackText" rows="14" readonly>' + LS.esc(text) + '</textarea>' +
+          '<button class="btn" onclick="UI.closeModal()">关闭</button>');
+        var ta = document.getElementById('feedbackText');
+        if (ta) { ta.focus(); ta.select(); }
+      }
+      function legacyCopy() {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus(); ta.select();
+          var ok = document.execCommand && document.execCommand('copy');
+          ta.remove();
+          return !!ok;
+        } catch (e) { return false; }
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          toast('反馈快照已复制，粘贴到聊天里发我就行。');
+        }, function () {
+          if (legacyCopy()) toast('反馈快照已复制，粘贴到聊天里发我就行。');
+          else fallback();
+        });
+      } else if (legacyCopy()) {
+        toast('反馈快照已复制，粘贴到聊天里发我就行。');
+      } else {
+        fallback();
+      }
     }
   };
 

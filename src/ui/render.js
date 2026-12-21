@@ -41,13 +41,15 @@
       h += '<button class="btn secondary" onclick="UI.redrawTalents()">重新抽天赋</button>';
       h += '<h2>世界种子（可选）</h2><input type="text" id="seedInput" placeholder="留空随机；填相同种子可与朋友打同一世界线" value="' + esc(ui.seed || '') + '">';
       h += '<button class="btn" ' + (ui.talents.length !== 3 ? 'disabled' : '') + ' onclick="UI.startGame()">开始这一生</button>';
-      h += '<p class="sub" style="text-align:center">初始：现金 ¥3,000 · 助学贷款 ¥24,000 · 22岁</p>';
+      h += '<p class="sub" style="text-align:center">初始：现金 ¥3,000 · 助学贷款 ¥24,000 · 22岁<br>版本 ' + LS.VERSION + '</p>';
       return h;
     },
 
     header: function (s) {
       var nw = LS.netWorth(s);
-      return '<div class="card"><div class="row"><div><div class="label">' + s.age + '岁 · ' + s.year + '年' + s.month + '月 第' + s.week + '周</div>' +
+      return '<div class="card"><div class="row" style="margin-bottom:8px"><span class="label">' + LS.VERSION + '</span>' +
+        '<button class="btn small secondary feedback-btn" onclick="UI.copyFeedback()">反馈</button></div>' +
+        '<div class="row"><div><div class="label">' + s.age + '岁 · ' + s.year + '年' + s.month + '月 第' + s.week + '周</div>' +
         '<div class="big-num">' + LS.fmtMoney(nw) + '</div><div class="label">净资产</div></div>' +
         '<div style="text-align:right"><div class="label">现金</div><b>' + LS.fmtMoney(s.cash) + '</b>' +
         '<div class="label" style="margin-top:6px">负债</div><b class="' + (s.debt > 0 ? 'up' : '') + '">' + LS.fmtMoney(s.debt) + '</b></div></div>' +
@@ -242,7 +244,9 @@
       s.chronicle.slice().reverse().forEach(function (c) {
         h += '<div class="log-item"><span class="muted">' + c.age + '岁 · ' + c.year + '.' + c.month + '</span> ' + esc(c.text) + '</div>';
       });
-      h += '</div><div class="card"><h3>存档</h3><p class="sub">种子：' + esc(s.seed) + '（分享给朋友可打同一世界线）</p>';
+      h += '</div><div class="card"><h3>试玩反馈</h3><p class="sub">点下面按钮复制当前局面快照（版本 ' + LS.VERSION + '、种子、财务、持仓、最近大事记），粘贴到聊天里，再补一句你的问题或建议。</p>' +
+        '<button class="btn secondary" onclick="UI.copyFeedback()">复制反馈快照</button></div>';
+      h += '<div class="card"><h3>存档</h3><p class="sub">种子：' + esc(s.seed) + '（分享给朋友可打同一世界线）</p>';
       ['1', '2', '3'].forEach(function (slot) {
         var info = LS.Save.info(slot);
         h += '<div class="row" style="padding:6px 0"><span>槽' + slot + (info ? '：' + info.age + '岁·' + info.year + '年' : '：空') + '</span><span>' +
@@ -279,7 +283,8 @@
       s.chronicle.forEach(function (c) {
         h += '<div class="log-item"><span class="muted">' + c.age + '岁 · ' + c.year + '.' + c.month + '</span> ' + esc(c.text) + '</div>';
       });
-      h += '</div><button class="btn" onclick="UI.restart()">再活一次</button>';
+      h += '</div><button class="btn secondary" onclick="UI.copyFeedback()">复制反馈快照（' + LS.VERSION + '）</button>' +
+        '<button class="btn" onclick="UI.restart()">再活一次</button>';
       return h;
     }
   };
