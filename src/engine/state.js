@@ -16,10 +16,20 @@
     return (neg ? '-' : '') + '¥' + s;
   };
 
+  // 随机名字（开局留空时用；也供开局页「随机名字」按钮）
+  LS.randomName = function () {
+    var surnames = ['林', '陈', '苏', '顾', '沈', '陆', '江', '许', '周', '吴', '郑', '何', '罗', '梁', '宋', '谢', '韩', '唐', '冯', '于'];
+    var given = ['子昂', '一舟', '清晏', '望舒', '知行', '云帆', '长风', '星野', '文澜', '景行', '思远', '明澈', '怀瑾', '若愚', '承宇', '嘉树', '亦舟', '书言', '青崖', '南乔'];
+    return surnames[Math.floor(Math.random() * surnames.length)] +
+      given[Math.floor(Math.random() * given.length)];
+  };
+  LS.DEFAULT_NAME = '无名书生';
+
   LS.newGame = function (opts) {
     var seedStr = opts.seed || String(Date.now());
     var state = {
       version: 1,
+      name: (opts.name && String(opts.name).trim()) ? String(opts.name).trim().slice(0, 12) : LS.randomName(),
       seed: seedStr,
       rngState: LS.RNG.hashSeed(seedStr),
       eraId: opts.eraId, cityId: opts.cityId, majorId: opts.majorId,
@@ -58,7 +68,7 @@
     if (LS.hasTalent(state, 'sickly')) state.health = 62;
     if (LS.hasTalent(state, 'ironbody')) state.health = 95;
     state.yearStats = LS.freshYearStats(state);
-    LS.addChronicle(state, '22岁，大学毕业，带着¥3,000和¥24,000助学贷款，来到' +
+    LS.addChronicle(state, state.name + '，22岁，大学毕业，带着¥3,000和¥24,000助学贷款，来到' +
       LS.Data.cities.filter(function (c) { return c.id === opts.cityId; })[0].name + '。');
     LS.Systems.Stocks.init(state);
     return state;

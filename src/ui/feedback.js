@@ -52,7 +52,8 @@ buildSnapshot: function (s) {
 var era = LS.era? LS.era(s): null;
 var city = LS.city? LS.city(s): null;
 var lines = [];
-lines.push('');
+lines.push('【试玩反馈 ' + LS.VERSION + '】');
+lines.push('主角：' + (s.name || '无名书生'));
 lines.push('种子：' + s.seed + (era? ' · 时代' + era.name: '') + (city? ' · ' + city.name: ''));
 lines.push('时间：' + s.age + '岁，' + s.year + '年' + s.month + '月第' + s.week + '周 · 阶段：' +
 (PHASE_NAMES[LS.phase(s)] || LS.phase(s)));

@@ -1,11 +1,14 @@
-# 贫困书生到上市公司老板 · 人生模拟 v0.1
+# 贫困书生到上市公司老板 · 人生模拟 v0.2.0
 
 竖屏纯文字人生模拟游戏。策划见 `docs/策划案-v0.1.md`。
 
 ## 怎么玩
 
 双击 `index.html` 即可（纯静态、无依赖、无构建，file:// 可直接打开；手机浏览器打开同一文件也可玩）。
-存档保存在浏览器 localStorage（3 个手动槽 + 年末自动存档）。
+存档保存在浏览器 localStorage（3 个手动槽 + 年末自动存档，在底部「设置」里管理）。
+开局为卡片流逐步选择（名字+种子 → 时代 → 城市 → 专业 → 天赋 → 确认）；
+桌面浏览器打开时游戏居中显示在手机外框里（排版以手机为准），真手机全屏。
+主题浅色/深色/跟随系统在「设置」里切换并记住选择；人生目标、快进阈值、关于/版本也在设置页。
 
 单文件版（发给别人试玩用，一个文件就能玩）：`node tools/bundle-single-file.js` 生成
 `dist/life-sim-single.html`，CSS/JS 全部内联，无外部引用。
@@ -26,7 +29,7 @@ life-sim/
 │   ├── data/
 │   │   ├── world.js      # 时代/城市/专业/天赋/赛道
 │   │   └── events/       # 事件池（职场/生活/机遇连锁/创业投资/日常百态）
-│   └── ui/               # style.css / render.js 渲染 / app.js 控制器 / feedback.js 反馈快照
+│   └── ui/               # style.css 双主题+手机框 / render.js 渲染（含开局卡片流/设置页）/ app.js 控制器 / theme.js 主题 / feedback.js 反馈快照
 ├── tools/bundle-single-file.js  # 单文件打包 → dist/life-sim-single.html
 └── tests/                # sim-test.js 多局模拟 / ui-smoke.js UI 冒烟（版本号/反馈按钮/快照）
 ```

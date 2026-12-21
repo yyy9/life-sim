@@ -22,6 +22,8 @@
         var raw = st.getItem(KEY + slot);
         if (!raw) return null;
         var data = JSON.parse(raw);
+        // 旧存档兼容：v0.2.0 前无名字字段，给默认名
+        if (!data.state.name) data.state.name = LS.DEFAULT_NAME || '无名书生';
         // 普通模式读档后未来重新洗牌：扰动 rngState，防 SL 刷股票
         data.state.rngState = (data.state.rngState ^ (Date.now() & 0xffff)) >>> 0;
         return data.state;
@@ -33,7 +35,7 @@
         var raw = st.getItem(KEY + slot);
         if (!raw) return null;
         var d = JSON.parse(raw);
-        return { savedAt: d.savedAt, age: d.state.age, year: d.state.year, cash: d.state.cash };
+        return { savedAt: d.savedAt, age: d.state.age, year: d.state.year, cash: d.state.cash, name: d.state.name || '无名书生' };
       } catch (e) { return null; }
     },
     erase: function (slot) {

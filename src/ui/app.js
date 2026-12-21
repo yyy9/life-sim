@@ -6,7 +6,7 @@
   var ui = {
     screen: 'start', tab: 'life',
     eraId: '2026', cityId: 'newtier1', majorId: 'cs',
-    talentPool: [], talents: [], seed: '',
+    talentPool: [], talents: [], seed: '', name: '', startStep: 0,
     selectedStock: null, trackId: null,
     modalQueue: [], state: null
   };
@@ -33,6 +33,7 @@
         : ui.tab === 'invest' ? LS.Render.investTab(s, ui)
         : ui.tab === 'people' ? LS.Render.peopleTab(s, ui)
         : ui.tab === 'company' ? LS.Render.companyTab(s, ui)
+        : ui.tab === 'settings' ? LS.Render.settingsTab(s, ui)
         : LS.Render.chronicleTab(s, ui);
       app.innerHTML = html;
       tabbar.style.display = 'flex';
@@ -58,6 +59,24 @@
     t.className = 'toast'; t.textContent = text;
     document.body.appendChild(t);
     setTimeout(function () { t.remove(); }, 3200);
+  }
+
+  function copyText(text, okMsg) {
+    function legacy() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        var ok = document.execCommand && document.execCommand('copy');
+        ta.remove(); return !!ok;
+      } catch (e) { return false; }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast(okMsg); },
+        function () { toast(legacy() ? okMsg : '复制失败，请手动记下：' + text); });
+    } else {
+      toast(legacy() ? okMsg : '复制失败，请手动记下：' + text);
+    }
   }
 
   function showEvent(pending) {
@@ -95,6 +114,18 @@
 
   g.UI = {
     pickStart: function (key, val) { ui[key] = val; render(); },
+    startField: function (key, val) { ui[key] = val; }, // 输入不重渲染，保焦点
+    startNext: function () { if (ui.startStep < 5) ui.startStep++; render(); var sc = document.getElementById('screenScroll'); if (sc) sc.scrollTop = 0; },
+    startBack: function () { if (ui.startStep > 0) ui.startStep--; render(); var sc = document.getElementById('screenScroll'); if (sc) sc.scrollTop = 0; },
+    randomName: function () { ui.name = LS.randomName(); render(); },
+    randomSeed: function () { ui.seed = 'seed-' + Math.random().toString(36).slice(2, 8); render(); },
+    copySeed: function () {
+      var seed = ui.state ? ui.state.seed : (ui.seed || '').trim();
+      if (!seed) { toast('种子还是空的（留空=随机），先点「随机种子」生成一个再复制。'); return; }
+      copyText(seed, '种子已复制：' + seed + '，发给朋友可打同一世界线。');
+    },
+    setTheme: function (mode) { LS.Theme.set(mode); render(); toast('主题已切换：' + (mode === 'light' ? '浅色' : mode === 'dark' ? '深色' : '跟随系统')); },
+    deleteSave: function (slot) { LS.Save.erase(slot); toast('已删除' + (slot === 'auto' ? '自动存档' : '存档槽' + slot)); render(); },
     toggleTalent: function (id) {
       var i = ui.talents.indexOf(id);
       if (i >= 0) ui.talents.splice(i, 1);
@@ -103,8 +134,8 @@
     },
     redrawTalents: function () { drawTalentPool(); render(); },
     startGame: function () {
-      var seed = document.getElementById('seedInput').value.trim();
-      ui.state = LS.newGame({ eraId: ui.eraId, cityId: ui.cityId, majorId: ui.majorId, talents: ui.talents, seed: seed || undefined });
+      var seed = (ui.seed || '').trim();
+      ui.state = LS.newGame({ name: (ui.name || '').trim() || undefined, eraId: ui.eraId, cityId: ui.cityId, majorId: ui.majorId, talents: ui.talents, seed: seed || undefined });
       ui.screen = 'game'; ui.tab = 'life';
       LS.Save.save(ui.state, 'auto');
       render();
@@ -117,8 +148,8 @@
       render(); toast('读档成功。未来行情已重新洗牌。');
     },
     saveGame: function (slot) { LS.Save.save(ui.state, slot); toast('已存档到槽' + slot); render(); },
-    restart: function () { ui.screen = 'start'; ui.state = null; ui.modalQueue = []; drawTalentPool(); render(); },
-    setTab: function (tab) { ui.tab = tab; render(); window.scrollTo(0, 0); },
+    restart: function () { ui.screen = 'start'; ui.state = null; ui.modalQueue = []; ui.startStep = 0; drawTalentPool(); render(); },
+    setTab: function (tab) { ui.tab = tab; render(); var sc = document.getElementById('screenScroll'); if (sc) sc.scrollTop = 0; window.scrollTo(0, 0); },
     closeModal: closeModal,
 
     setMode: function (id) {
@@ -256,5 +287,15 @@
     }
   };
 
-  document.addEventListener('DOMContentLoaded', render);
+  function tickClock() {
+    var el = document.getElementById('statusTime');
+    if (!el) return;
+    var d = new Date();
+    el.textContent = d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    if (LS.Theme) LS.Theme.init();
+    tickClock(); setInterval(tickClock, 20000);
+    render();
+  });
 })(window);

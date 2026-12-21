@@ -2,5 +2,5 @@
 (function (g) {
   'use strict';
   var LS = g.LS = g.LS || {};
-  LS.VERSION = 'v0.1.1';
+  LS.VERSION = 'v0.2.0';
 })(typeof window !== 'undefined' ? window : globalThis);
