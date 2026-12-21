@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>贫困书生到上市公司老板 · 人生模拟</title>
+<link rel="stylesheet" href="src/ui/style.css">
+</head>
+<body>
+<div id="app"></div>
+<nav class="tabbar" id="tabbar" style="display:none">
+  <button data-tab="life" onclick="UI.setTab('life')"><span class="ico">◐</span>人生</button>
+  <button data-tab="invest" onclick="UI.setTab('invest')"><span class="ico">↗</span>投资</button>
+  <button data-tab="people" onclick="UI.setTab('people')"><span class="ico">♡</span>人物</button>
+  <button data-tab="company" onclick="UI.setTab('company')"><span class="ico">▦</span>公司</button>
+  <button data-tab="chronicle" onclick="UI.setTab('chronicle')"><span class="ico">☰</span>年表</button>
+</nav>
+<div class="modal-mask" id="modalMask" style="display:none">
+  <div class="modal" id="modal"></div>
+</div>
+<!-- 普通 script 按顺序加载：双击 index.html（file://）即可玩，无构建、无依赖 -->
+<script src="src/engine/rng.js"></script>
+<script src="src/data/world.js"></script>
+<script src="src/engine/state.js"></script>
+<script src="src/engine/save.js"></script>
+<script src="src/engine/events-engine.js"></script>
+<script src="src/systems/career.js"></script>
+<script src="src/systems/stocks.js"></script>
+<script src="src/systems/lottery.js"></script>
+<script src="src/systems/admirers.js"></script>
+<script src="src/systems/startup.js"></script>
+<script src="src/engine/time.js"></script>
+<script src="src/data/events/workplace.js"></script>
+<script src="src/data/events/life.js"></script>
+<script src="src/data/events/opportunity.js"></script>
+<script src="src/data/events/startup-events.js"></script>
+<script src="src/data/events/daily.js"></script>
+<script src="src/ui/render.js"></script>
+<script src="src/ui/app.js"></script>
+</body>
+</html>
