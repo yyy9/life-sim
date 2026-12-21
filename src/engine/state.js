@@ -46,6 +46,7 @@
       lottery: { spent: 0, won: 0, tickets: 0, addiction: 0, autoNumbers: null },
       admirers: [],
       startup: null,
+      unlocks: { career: true, lottery: false, stocks: false, startup: false, admirers: false },
       flags: {}, cooldowns: {}, scheduled: [], // scheduled: {atMonth, eventId}
       chronicle: [], log: [],
       pendingEvent: null, pendingOffers: null,

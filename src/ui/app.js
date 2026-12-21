@@ -7,7 +7,7 @@
     screen: 'start', tab: 'life',
     eraId: '2026', cityId: 'newtier1', majorId: 'cs',
     talentPool: [], talents: [], seed: '', name: '', startStep: 0,
-    selectedStock: null, trackId: null,
+    offers: null, sheet: null,
     modalQueue: [], state: null
   };
 
@@ -21,6 +21,7 @@
   function render() {
     var app = document.getElementById('app');
     var tabbar = document.getElementById('tabbar');
+    var primary = document.getElementById('primaryBar');
     if (ui.screen === 'start') {
       app.innerHTML = LS.Render.startScreen(ui);
       tabbar.style.display = 'none';
@@ -29,18 +30,51 @@
       tabbar.style.display = 'none';
     } else {
       var s = ui.state;
-      var html = ui.tab === 'life' ? LS.Render.lifeTab(s, ui)
-        : ui.tab === 'invest' ? LS.Render.investTab(s, ui)
-        : ui.tab === 'people' ? LS.Render.peopleTab(s, ui)
-        : ui.tab === 'company' ? LS.Render.companyTab(s, ui)
+      var html = ui.tab === 'work' ? LS.Render.workTab(s, ui)
+        : ui.tab === 'tasks' ? LS.Render.tasksTab(s, ui)
         : ui.tab === 'settings' ? LS.Render.settingsTab(s, ui)
-        : LS.Render.chronicleTab(s, ui);
+        : LS.Render.lifeTab(s, ui);
       app.innerHTML = html;
       tabbar.style.display = 'flex';
       var tabs = tabbar.querySelectorAll('button');
       tabs.forEach(function (b) { b.classList.toggle('active', b.dataset.tab === ui.tab); });
     }
+    if (primary) {
+      var phtml = LS.Render.primaryBar(ui);
+      primary.innerHTML = phtml;
+      primary.style.display = phtml ? 'block' : 'none';
+    }
+    renderSheet();
     renderModal();
+  }
+
+  // 底部小窗口：点空白或下滑关闭，内部可下滑
+  function renderSheet() {
+    var mask = document.getElementById('sheetMask');
+    var sheet = document.getElementById('sheet');
+    if (!mask || !sheet) return;
+    if (!ui.sheet || !ui.state) { mask.style.display = 'none'; return; }
+    var html = '';
+    if (ui.sheet.type === 'stock') html = LS.Render.stockSheet(ui.state, ui.sheet.id);
+    else if (ui.sheet.type === 'offer') html = LS.Render.offerSheet(ui.state, ui.offers && ui.offers[ui.sheet.index], ui.sheet.index);
+    else if (ui.sheet.type === 'track') {
+      var t = LS.Data.tracks.filter(function (x) { return x.id === ui.sheet.id; })[0];
+      html = LS.Render.trackSheet(ui.state, t);
+    } else if (ui.sheet.type === 'fundraise') html = LS.Render.fundraiseSheet(ui.state);
+    if (!html) { mask.style.display = 'none'; return; }
+    sheet.innerHTML = html;
+    mask.style.display = 'flex';
+  }
+
+  // 玩法渐进解锁：达标后弹窗提示（旧存档推导在读档时静默完成，不走这里）
+  function checkUnlocks() {
+    if (!ui.state || ui.state.gameOver) return;
+    var newly = LS.Unlock.check(ui.state);
+    if (newly.length) {
+      showModal('<div class="label">新玩法解锁</div>' + newly.map(function (d) {
+        return '<h2 style="margin-top:8px">🎉 ' + d.name + '</h2><p class="small-text">去「工作」页看看，新的赚钱路打开了。</p>';
+      }).join('') + '<button class="btn" onclick="UI.closeModal()">知道了</button>');
+    }
   }
 
   function renderModal() {
@@ -139,18 +173,19 @@
       ui.screen = 'game'; ui.tab = 'life';
       LS.Save.save(ui.state, 'auto');
       render();
-      showModal('<h2>22岁，毕业了</h2><p class="small-text" style="line-height:1.7;margin:10px 0">现金 ¥3,000，助学贷款 ¥24,000。先找份工作站稳脚跟——注意初创公司的 offer：工资低，但期权可能让你一夜翻身，也可能归零。股票、彩票、副业、爱慕者、创业，每条路都有代价。</p><button class="btn" onclick="UI.closeModal();UI.findJob()">看工作 offer</button>');
+      showModal('<h2>22岁，毕业了</h2><p class="small-text" style="line-height:1.7;margin:10px 0">现金 ¥3,000，助学贷款 ¥24,000。先去「工作」页找份工作站稳脚跟——注意初创公司：工资低，但期权可能让你一夜翻身，也可能归零。彩票、股票、创业这些路，会在你达标后一条一条解锁。</p><button class="btn" onclick="UI.closeModal();UI.setTab(\'work\');UI.refreshOffers()">去找工作</button>');
     },
     loadGame: function (slot) {
       var s = LS.Save.load(slot);
       if (!s) { toast('存档不存在'); return; }
-      ui.state = s; ui.screen = 'game'; ui.tab = 'life'; ui.modalQueue = [];
+      ui.state = s; ui.screen = 'game'; ui.tab = 'life'; ui.modalQueue = []; ui.sheet = null; ui.offers = null;
       render(); toast('读档成功。未来行情已重新洗牌。');
     },
     saveGame: function (slot) { LS.Save.save(ui.state, slot); toast('已存档到槽' + slot); render(); },
-    restart: function () { ui.screen = 'start'; ui.state = null; ui.modalQueue = []; ui.startStep = 0; drawTalentPool(); render(); },
-    setTab: function (tab) { ui.tab = tab; render(); var sc = document.getElementById('screenScroll'); if (sc) sc.scrollTop = 0; window.scrollTo(0, 0); },
+    restart: function () { ui.screen = 'start'; ui.state = null; ui.modalQueue = []; ui.sheet = null; ui.offers = null; ui.startStep = 0; drawTalentPool(); render(); },
+    setTab: function (tab) { ui.tab = tab; ui.sheet = null; render(); var sc = document.getElementById('screenScroll'); if (sc) sc.scrollTop = 0; window.scrollTo(0, 0); },
     closeModal: closeModal,
+    closeSheet: function () { ui.sheet = null; render(); },
 
     setMode: function (id) {
       var mode = LS.Data.lifeModes.filter(function (m) { return m.id === id; })[0];
@@ -165,49 +200,41 @@
     },
     advanceWeek: function () {
       var r = LS.Time.advanceWeek(ui.state);
-      render(); handleAdvanceResult(r);
+      render(); handleAdvanceResult(r); checkUnlocks();
     },
     fastForward: function (kind) {
       var weeks = LS.Time.weeksToSavePoint(ui.state, kind);
       var r = LS.Time.fastForward(ui.state, weeks);
       render();
       if (r.stoppedReason === 'done') toast('快进完成：推进了 ' + r.weeksAdvanced + ' 周，一切平稳。');
-      handleAdvanceResult(r);
+      handleAdvanceResult(r); checkUnlocks();
     },
     chooseEvent: function (idx) {
       var result = LS.EventEngine.resolve(ui.state, ui.state.pendingEvent, idx);
       ui.state.pendingEvent = null;
       ui.modalQueue.shift();
       showModal('<p class="small-text" style="font-size:16px;line-height:1.7">' + LS.esc(result) + '</p><button class="btn" onclick="UI.closeModal()">继续</button>');
-      render();
+      render(); checkUnlocks();
     },
 
-    findJob: function () {
-      var offers = LS.Systems.Career.genOffers(ui.state);
-      ui.pendingOffers = offers;
-      var h = '<div class="label">求职</div><h2 style="margin-top:6px">三个 offer，选一个</h2>';
-      offers.forEach(function (o, i) {
-        h += '<div class="card"><div class="row"><h3>' + LS.esc(o.companyName) + '</h3><span class="sub">' + o.typeName + '</span></div>' +
-          '<p class="small-text">月薪 <b>' + LS.fmtMoney(o.salary) + '</b> · ' + o.desc + '</p>';
-        if (o.type === 'startup') {
-          h += '<p class="small-text" style="margin-top:6px">赛道：' + o.track + ' · ' + o.round + '<br>' + o.founderHint +
-            '<br>期权：<b>' + o.optionShares.toLocaleString() + ' 股</b>，4年 vesting。上市暴富，倒闭归零。</p>';
-        }
-        h += '<button class="btn" onclick="UI.acceptJob(' + i + ')">接受这个 offer</button></div>';
-      });
-      h += '<button class="btn secondary" onclick="UI.closeModal()">都不满意，再等等</button>';
-      showModal(h);
+    refreshOffers: function () {
+      ui.offers = LS.Systems.Career.genOffers(ui.state);
+      ui.sheet = null;
+      render();
+      var sc = document.getElementById('screenScroll'); if (sc) sc.scrollTop = 0;
     },
+    openOffer: function (i) { ui.sheet = { type: 'offer', index: i }; render(); },
     acceptJob: function (i) {
-      if (!ui.pendingOffers) return;
+      if (!ui.offers || !ui.offers[i]) return;
       if (ui.state.job) LS.Systems.Career.quitJob(ui.state);
-      LS.Systems.Career.acceptOffer(ui.state, ui.pendingOffers[i]);
-      ui.modalQueue = [];
-      render(); toast('入职成功！排好日程，推进时间吧。');
+      LS.Systems.Career.acceptOffer(ui.state, ui.offers[i]);
+      ui.offers = null; ui.sheet = null; ui.modalQueue = [];
+      render(); toast('入职成功！回「人生」页排日程，推进时间吧。');
+      checkUnlocks();
     },
     quitJob: function () { LS.Systems.Career.quitJob(ui.state); render(); toast('已辞职。'); },
 
-    selectStock: function (id) { ui.selectedStock = id; render(); },
+    openStock: function (id) { ui.sheet = { type: 'stock', id: id }; render(); },
     researchStock: function (id) { toast(LS.Systems.Stocks.research(ui.state, id)); render(); },
     buyStock: function (id, amount) {
       if (amount === 0) amount = ui.state.cash;
@@ -220,16 +247,19 @@
 
     admirer: function (name, verb) {
       var result = LS.Systems.Admirers.interact(ui.state, name, verb);
-      render();
+      render(); checkUnlocks();
       showModal('<p class="small-text" style="font-size:16px;line-height:1.7">' + LS.esc(result) + '</p><button class="btn" onclick="UI.closeModal()">继续</button>');
     },
 
-    pickTrack: function (id) { ui.trackId = id; render(); },
-    startStartup: function () {
+    openTrack: function (id) { ui.sheet = { type: 'track', id: id }; render(); },
+    openFundraise: function () { ui.sheet = { type: 'fundraise' }; render(); },
+    startStartup: function (trackId) {
       var amount = parseInt(document.getElementById('startupAmount').value, 10) || 0;
       var name = document.getElementById('startupName').value.trim();
-      toast(LS.Systems.Startup.start(ui.state, ui.trackId, amount, name || undefined));
-      render();
+      var msg = LS.Systems.Startup.start(ui.state, trackId, amount, name || undefined);
+      if (ui.state.startup) ui.sheet = null;
+      toast(msg);
+      render(); checkUnlocks();
     },
     hire: function (n) { toast(LS.Systems.Startup.hire(ui.state, n)); render(); },
     layoff: function (n) { toast(LS.Systems.Startup.layoff(ui.state, n)); render(); },
@@ -240,6 +270,7 @@
       var amount = parseInt(document.getElementById('fundAmount').value, 10) || 0;
       var equity = (parseFloat(document.getElementById('fundEquity').value) || 15) / 100;
       var result = LS.Systems.Startup.fundraise(ui.state, amount, equity);
+      ui.sheet = null;
       render();
       showModal('<p class="small-text" style="font-size:16px;line-height:1.7">' + LS.esc(result) + '</p><button class="btn" onclick="UI.closeModal()">继续</button>');
     },
@@ -296,6 +327,18 @@
   document.addEventListener('DOMContentLoaded', function () {
     if (LS.Theme) LS.Theme.init();
     tickClock(); setInterval(tickClock, 20000);
+    var mask = document.getElementById('sheetMask');
+    var sheet = document.getElementById('sheet');
+    if (mask) mask.addEventListener('click', function (e) { if (e.target === mask) { ui.sheet = null; render(); } });
+    if (sheet) {
+      var startY = null;
+      sheet.addEventListener('touchstart', function (e) { startY = e.touches[0].clientY; }, { passive: true });
+      sheet.addEventListener('touchmove', function (e) {
+        if (startY !== null && sheet.scrollTop <= 0 && e.touches[0].clientY - startY > 70) {
+          startY = null; ui.sheet = null; render();
+        }
+      }, { passive: true });
+    }
     render();
   });
 })(window);

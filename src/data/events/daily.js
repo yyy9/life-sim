@@ -160,5 +160,35 @@
     trio('daily_invest_' + i, '投资', sc[0], sc[1], { a: '认真研究后行动', ah: '投资眼光↑', p: 0.6, lo: 800, hi: 10000, ability: 'invest', win: '这步棋走对了，资产配置更健康了。', lose: '时机不对，小亏一笔，买个教训。' });
   });
 
+  // 玩法解锁事件：选择之后才出现对应赚钱玩法（渐进解锁）
+  events.push({
+    id: 'unlock_lottery_shop', cat: '机遇', weight: 9, cooldown: 999, once: true,
+    cond: function (s) { return !(s.unlocks && s.unlocks.lottery); },
+    title: '路过彩票站',
+    text: '下班路上新开了一家彩票站，门口挂着「上周本店中出二等奖」的横幅，老板热情招呼你进去看看。',
+    choices: [
+      { label: '进去看看，买一注试试', hint: '解锁彩票玩法', effects: { cash: -5, happiness: 2, flag: 'unlock_lottery' },
+        result: '你买了人生第一注。老板说：梦想还是要有的。彩票玩法已解锁，去「工作」页看看。' },
+      { label: '记下位置，以后再说', hint: '解锁彩票玩法', effects: { flag: 'unlock_lottery' },
+        result: '你记下了这家店。想买的时候，去「工作」页的彩票区。' },
+      { label: '不碰这个，快步走开', hint: '保钱包', effects: { energy: 3 },
+        result: '你目不斜视地走过去。等有了稳定收入，再考虑也不迟。' }
+    ]
+  });
+  events.push({
+    id: 'unlock_stock_colleague', cat: '机遇', weight: 9, cooldown: 999, once: true,
+    cond: function (s) { return !!s.job && !(s.unlocks && s.unlocks.stocks); },
+    title: '同事聊起炒股',
+    text: '午休时同事们在聊股票：有人靠一只票赚了三个月工资，也有人被套得睡不着。券商开户广告正好弹出来。',
+    choices: [
+      { label: '开个户，先研究再下手', hint: '解锁股票投资', effects: { flag: 'unlock_stocks' },
+        result: '你开了证券账户。提醒自己：大涨跌必有新闻，先看懂再买。股票投资已解锁，去「工作」页看看。' },
+      { label: '先记下，攒够本金再说', hint: '解锁股票投资', effects: { flag: 'unlock_stocks' },
+        result: '你把开户链接收藏了。现金攒到一万，就可以开始了。' },
+      { label: '炒股？不如存银行', hint: '稳健', effects: { happiness: 1 },
+        result: '你决定远离股市。等现金攒够一万，想法可能会变。' }
+    ]
+  });
+
   LS.registerEvents(events);
 })(typeof window !== 'undefined' ? window : globalThis);

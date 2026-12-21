@@ -24,6 +24,8 @@
         var data = JSON.parse(raw);
         // 旧存档兼容：v0.2.0 前无名字字段，给默认名
         if (!data.state.name) data.state.name = LS.DEFAULT_NAME || '无名书生';
+        // 旧存档兼容：无解锁字段时按当前状态推导已解锁玩法（静默，不弹窗）
+        if (LS.Unlock) LS.Unlock.ensure(data.state);
         // 普通模式读档后未来重新洗牌：扰动 rngState，防 SL 刷股票
         data.state.rngState = (data.state.rngState ^ (Date.now() & 0xffff)) >>> 0;
         return data.state;

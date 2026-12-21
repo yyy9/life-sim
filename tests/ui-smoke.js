@@ -35,7 +35,7 @@ removeItem(k) { delete this._d[k];}
 };
 
 const files = [
-'src/engine/version.js', 'src/engine/rng.js', 'src/data/world.js', 'src/engine/state.js',
+'src/engine/version.js', 'src/engine/rng.js', 'src/data/world.js', 'src/engine/state.js', 'src/engine/unlock.js',
 'src/engine/save.js', 'src/engine/events-engine.js', 'src/systems/career.js',
 'src/systems/stocks.js', 'src/systems/lottery.js', 'src/systems/admirers.js',
 'src/systems/startup.js', 'src/engine/time.js', 'src/data/events/workplace.js',
@@ -72,7 +72,7 @@ if (step === 5) startUi.talents = ['juanwang', 'social', 'investor'];
 const html = LS.Render.startScreen(startUi);
 assert(html.includes((step + 1) + '/6'), '开局第' + (step + 1) + '步应有进度指示');
 assert(html.includes(stepTitles[step]), '开局第' + (step + 1) + '步标题应为' + stepTitles[step]);
-if (step > 0) assert(html.includes('UI.startBack()'), '第' + (step + 1) + '步应可返回上一步');
+if (step > 0) assert(LS.Render.primaryBar({ screen: 'start', startStep: step, talents: startUi.talents }).includes('UI.startBack()'), '第' + (step + 1) + '步底部应可返回上一步');
 }
 startUi.startStep = 0;
 const startHtml = LS.Render.startScreen(startUi);
@@ -82,8 +82,9 @@ assert(startHtml.includes('seedInput') && startHtml.includes('UI.randomSeed()') 
 const headerHtml = LS.Render.header(s);
 assert(headerHtml.includes(LS.VERSION), '顶部状态卡应常驻版本号');
 assert(headerHtml.includes('UI.copyFeedback()') && headerHtml.includes('反馈'), '顶部应有反馈按钮');
-const chronicleHtml = LS.Render.chronicleTab(s, {});
-assert(chronicleHtml.includes('复制反馈快照'), '年表页应有复制反馈快照按钮');
+const tasksHtml = LS.Render.tasksTab(s, {});
+assert(tasksHtml.includes('人生目标') && tasksHtml.includes('人生年表'), '任务详细页应有目标链+年表');
+assert(tasksHtml.includes('复制反馈快照'), '任务详细页应有复制反馈快照按钮');
 
 // 快照内容齐全
 const snap = LS.Feedback.buildSnapshot(s);
@@ -105,9 +106,10 @@ global.localStorage.setItem('lifesim-save-2', JSON.stringify({ savedAt: Date.now
 assert(LS.Save.load('2').name === '无名书生', '旧存档读档应补默认名');
 // 设置页：主题/目标/游戏设置/存档/关于
 const settingsHtml = LS.Render.settingsTab(s, {});
-['外观主题', '浅色', '深色', '跟随系统', '人生目标', '进行中', '游戏设置', '默认生活模式',
+['外观主题', '浅色', '深色', '跟随系统', '任务详细', '游戏设置', '默认生活模式',
  '现金警戒线', '存档管理', '自动存档', '关于', LS.VERSION, '复制种子', '复制反馈快照'].forEach(k =>
 assert(settingsHtml.includes(k), '设置页缺少: ' + k));
+assert(!settingsHtml.includes('进行中'), '目标状态应移到任务详细页，设置里不重复');
 const goals = LS.Render.goals(s);
 assert(goals.some(g => g.status === 'done') && goals.some(g => g.status === 'current'), '目标应有完成与进行中状态');
 // 主题：切换持久化 + auto 解析
@@ -121,6 +123,60 @@ assert(LS.Theme.resolve('auto') === 'dark', 'auto 应跟随系统深色');
 global.matchMedia = () => ({ matches: false, addEventListener() {} });
 assert(LS.Theme.resolve('auto') === 'light', 'auto 应跟随系统浅色');
 LS.Theme.set('auto');
+
+// ---- v0.3：四页签结构 / 渐进解锁 / bottom sheet / 主按钮固定底部 / 无滚动条 ----
+const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+['人生', '工作', '任务详细', '设置'].forEach(k => assert(indexHtml.includes(k), '底部页签缺少: ' + k));
+assert((indexHtml.match(/data-tab=/g) || []).length === 4, '底部应只保留 4 个大板块');
+assert(indexHtml.includes('primaryBar') && indexHtml.includes('sheetMask'), '应有底部主按钮区与小窗口容器');
+const css = fs.readFileSync(path.join(root, 'src/ui/style.css'), 'utf8');
+assert(css.includes('::-webkit-scrollbar') && css.includes('scrollbar-width: none'), '应隐藏侧面/底部滚动条');
+assert(css.includes('.primary-bar') && css.includes('.sheet'), '应有主按钮区与 bottom sheet 样式');
+
+// 开局只解锁职业，其余锁定卡片+条件提示
+const fresh = LS.newGame({ eraId: '2026', cityId: 'newtier1', majorId: 'cs', talents: ['juanwang','social','investor'], seed: 'unlock-1' });
+assert(fresh.unlocks.career && !fresh.unlocks.lottery && !fresh.unlocks.stocks && !fresh.unlocks.startup && !fresh.unlocks.admirers, '开局应只解锁职业');
+const workLocked = LS.Render.workTab(fresh, {});
+assert((workLocked.match(/未解锁/g) || []).length >= 4, '未解锁玩法应显示锁定卡片');
+assert(workLocked.includes('现金达到 ¥10,000'), '股票锁定卡应写明解锁条件');
+assert(workLocked.includes('人脉达到 20'), '创业锁定卡应写明解锁条件');
+// 达标解锁：入职→彩票，现金1万→股票，现金8万+人脉20→创业
+LS.Systems.Career.acceptOffer(fresh, LS.Systems.Career.genOffers(fresh)[0]);
+let newly = LS.Unlock.check(fresh).map(d => d.id);
+assert(newly.includes('lottery') && fresh.unlocks.lottery, '有收入后应解锁彩票');
+fresh.cash = 10000;
+newly = LS.Unlock.check(fresh).map(d => d.id);
+assert(newly.includes('stocks'), '现金1万应解锁股票');
+fresh.cash = 80000; fresh.network = 20;
+newly = LS.Unlock.check(fresh).map(d => d.id);
+assert(newly.includes('startup'), '现金8万+人脉20应解锁创业');
+assert(LS.Unlock.check(fresh).length === 0, '已解锁不应重复提示');
+const workOpen = LS.Render.workTab(fresh, { offers: LS.Systems.Career.genOffers(fresh) });
+assert(workOpen.includes('全部公司') && workOpen.includes('选赛道'), '解锁后工作页应出现股票列表与创业赛道');
+assert(workOpen.includes('UI.openStock(') && workOpen.includes('UI.openOffer(') && workOpen.includes('UI.openTrack('), '列表点击应打开小窗口');
+// 旧存档无 unlocks：按状态推导
+const legacy2 = JSON.parse(JSON.stringify(fresh)); delete legacy2.unlocks;
+global.localStorage.setItem('lifesim-save-3', JSON.stringify({ savedAt: Date.now(), state: legacy2 }));
+const loadedLegacy = LS.Save.load('3');
+assert(loadedLegacy.unlocks && loadedLegacy.unlocks.stocks && loadedLegacy.unlocks.startup, '旧存档应推导已解锁玩法');
+// bottom sheet 渲染：股票详情 / 公司 offer / 赛道
+const stockSheet = LS.Render.stockSheet(fresh, fresh.stocks.companies[0].id);
+assert(stockSheet.includes('sheet-handle') && stockSheet.includes('买1万') && stockSheet.includes('止损-10%'), '股票小窗口应含交易操作');
+const offerSheet = LS.Render.offerSheet(fresh, LS.Systems.Career.genOffers(fresh)[0], 0);
+assert(offerSheet.includes('加入这家公司'), '公司小窗口应含入职按钮');
+const trackSheet = LS.Render.trackSheet(fresh, LS.Data.tracks[0]);
+assert(trackSheet.includes('创办公司') && trackSheet.includes('startupAmount'), '赛道小窗口应含创办表单');
+// 主按钮固定底部：开局下一步 / 人生推进一周 / 其他页无推进按钮
+const startPrimary = LS.Render.primaryBar({ screen: 'start', startStep: 1, talents: [] });
+assert(startPrimary.includes('下一步') && startPrimary.includes('上一步'), '开局下一步应在底部主按钮区');
+assert(!LS.Render.startScreen(startUi).includes('UI.startNext()'), '开局页面中间不应再有下一步按钮');
+const lifePrimary = LS.Render.primaryBar({ screen: 'game', tab: 'life', state: fresh });
+assert(lifePrimary.includes('推进一周') && lifePrimary.includes('月末发薪'), '人生页底部应有推进+快进');
+assert(LS.Render.primaryBar({ screen: 'game', tab: 'work', state: fresh }) === '', '工作页不应有推进按钮');
+assert(!LS.Render.lifeTab(fresh, {}).includes('UI.advanceWeek()'), '人生页中间不应散落推进按钮');
+// 解锁事件存在
+assert(!!LS.EventEngine.byId('unlock_lottery_shop') && !!LS.EventEngine.byId('unlock_stock_colleague'), '应有彩票/股票解锁事件');
+
 console.log('--- 快照样例 ---\n' + snap + '\n----------------');
 
 // 复制兜底：无 clipboard API 时弹窗展示文本

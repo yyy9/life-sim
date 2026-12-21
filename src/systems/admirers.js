@@ -172,7 +172,7 @@
     var p = 0.03 + state.reputation / 4000 + (LS.hasTalent(state, 'social') ? 0.02 : 0);
     if (activeCount < 2 && LS.RNG.chance(state, p)) {
       var a = spawn(state);
-      if (a) alerts.push({ type: 'admirer', text: '💌 ' + a.name + '出现了，去「人物」页看看。' });
+      if (a) alerts.push({ type: 'admirer', text: '💌 ' + a.name + '出现了，去「工作」页看看。' });
     }
     return alerts;
   }
